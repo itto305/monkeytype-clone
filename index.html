@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>monkeytype | a minimalistic, customizable typing test</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Lexend+Deca:wght@400;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    :root{--bg-color:#f5f5f5;--main-color:#363636;--caret-color:#0d0d0d;--sub-color:#4f4f4f;--sub-alt-color:#e0e0e0;--text-color:#1f1f1f;--error-color:#ff0008;--correct-color:#363636;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{font-size:16px;}
+    body{background-color:var(--bg-color);color:var(--text-color);font-family:'Roboto Mono',monospace;min-height:100vh;display:flex;flex-direction:column;}
+    #top-bar{position:sticky;top:0;z-index:100;background:var(--bg-color);padding:0 2rem;height:64px;display:flex;align-items:center;gap:1rem;}
+    .logo-area{display:flex;align-items:center;gap:0.6rem;text-decoration:none;color:var(--sub-color);}
+    .logo-icon{width:2.2rem;height:2.2rem;border:2px solid var(--main-color);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:bold;color:var(--main-color);}
+    .logo-text{font-family:'Lexend Deca',sans-serif;font-size:1.6rem;background:linear-gradient(90deg,#60b6ce,#7ce3e1,#b2e259,#f6ee75,#f5b83d,#f49a98,#ed7abd,#dea2fa,#a966f5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .nav-icons,.nav-right{display:flex;align-items:center;gap:0.2rem;}
+    .nav-icon-btn{background:none;border:none;color:var(--sub-color);cursor:pointer;padding:0.5rem;border-radius:6px;font-size:1rem;transition:color 0.125s;}
+    .nav-icon-btn:hover{color:var(--text-color);}
+    .nav-spacer{flex:1;}
+    #app{flex:1;max-width:1200px;width:100%;margin:0 auto;padding:3rem 2rem 0;}
+    #testConfig{display:flex;align-items:center;justify-content:center;margin-bottom:2.5rem;flex-wrap:wrap;}
+    .config-group{display:flex;align-items:center;gap:0.1rem;}
+    .spacer{flex:1;min-width:1.5rem;}
+    .textButton{background:none;border:none;color:var(--sub-color);cursor:pointer;padding:0.4rem 0.7rem;border-radius:6px;font-family:'Roboto Mono',monospace;font-size:0.9rem;transition:color 0.125s;display:flex;align-items:center;gap:0.4rem;}
+    .textButton:hover{color:var(--text-color);}
+    .textButton.active{color:var(--main-color);}
+    #liveTimer{font-size:2rem;color:#60b6ce;margin-bottom:0.5rem;min-height:2.5rem;transition:opacity 0.3s;}
+    #liveTimer.hide{opacity:0;}
+    #wordsWrapper{position:relative;margin-bottom:1rem;}
+    #wordsInput{position:absolute;opacity:0;top:0;left:0;width:100%;height:100%;cursor:default;resize:none;z-index:10;}
+    #words{font-size:2rem;line-height:2.5rem;color:var(--sub-color);height:7.5rem;overflow:hidden;position:relative;user-select:none;}
+    #words .word{display:inline-flex;flex-wrap:wrap;margin-right:0.8rem;}
+    #words .word letter{display:inline-block;}
+    #words .word letter.correct{color:var(--correct-color);}
+    #words .word letter.incorrect{color:var(--error-color);}
+    #words .word letter.incorrect.extra{color:var(--error-color);opacity:0.5;}
+    #caret{position:absolute;width:2px;height:2rem;background:var(--caret-color);top:4px;left:0;transition:left 0.06s,top 0.06s;pointer-events:none;z-index:20;}
+    #caret.blink{animation:blink 1s step-end infinite;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+    .outOfFocusWarning{display:none;position:absolute;inset:0;background:rgba(245,245,245,0.85);backdrop-filter:blur(4px);z-index:5;justify-content:center;align-items:center;color:var(--sub-color);border-radius:8px;}
+    #typingTest.unfocused .outOfFocusWarning{display:flex;}
+    #typingTest.unfocused #words{filter:blur(4px);}
+    #restartTestButton{background:none;border:none;color:var(--sub-color);cursor:pointer;margin-top:1.2rem;padding:0.5rem 0.8rem;border-radius:8px;font-size:1.1rem;}
+    #result{display:none;}
+    #result.visible{display:block;}
+    .result-stats{display:flex;gap:3rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+    .stat-item label{font-size:0.85rem;color:var(--sub-color);display:block;}
+    .stat-item .stat-val{font-size:4rem;color:var(--main-color);line-height:1;}
+    .result-more-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1.2rem;margin-bottom:1.5rem;}
+    .result-more-stats .stat-item .stat-val{font-size:1.8rem;}
+    .result-bottom{display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:1rem;}
+    .result-btn{background:none;border:none;color:var(--sub-color);cursor:pointer;padding:0.5rem 0.9rem;border-radius:6px;font-size:1rem;transition:color 0.125s,background 0.125s;}
+    .result-btn:hover{color:var(--text-color);background:var(--sub-alt-color);}
+    .login-tip{text-align:center;color:var(--sub-color);margin-top:1.2rem;font-size:0.9rem;}
+    footer{max-width:1200px;width:100%;margin:0 auto;padding:2rem;}
+    .footer-hint{text-align:center;color:var(--sub-color);font-size:0.85rem;margin-bottom:1.5rem;line-height:2;}
+    .footer-hint kbd{background:var(--sub-alt-color);border:1px solid var(--sub-color);border-radius:4px;padding:0.1rem 0.4rem;font-size:0.8rem;}
+    .footer-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;}
+    .footer-links-left,.footer-links-right{display:flex;flex-wrap:wrap;gap:0.1rem;}
+    .footer-link{background:none;border:none;color:var(--sub-color);cursor:pointer;padding:0.4rem 0.6rem;border-radius:6px;font-size:0.8rem;text-decoration:none;transition:color 0.125s;display:flex;align-items:center;gap:0.35rem;}
+    .footer-link:hover{color:var(--text-color);}
+    #timerBar{position:fixed;bottom:0;left:0;height:3px;background:var(--main-color);width:100%;display:none;}
+  </style>
+</head>
+<body>
+<div id="timerBar"></div>
+<div id="top-bar">
+  <a class="logo-area" href="#">
+    <div class="logo-icon">m:t</div>
+    <span class="logo-text">monkeytype</span>
+  </a>
+  <nav class="nav-icons">
+    <button class="nav-icon-btn"><i class="fas fa-keyboard"></i></button>
+    <button class="nav-icon-btn"><i class="fas fa-crown"></i></button>
+    <button class="nav-icon-btn"><i class="fas fa-info"></i></button>
+    <button class="nav-icon-btn"><i class="fas fa-cog"></i></button>
+  </nav>
+  <div class="nav-spacer"></div>
+  <nav class="nav-right">
+    <button class="nav-icon-btn"><i class="fas fa-bell"></i></button>
+    <button class="nav-icon-btn"><i class="fas fa-user"></i></button>
+  </nav>
+</div>
+<div id="app">
+  <div id="testConfig">
+    <div class="config-group">
+      <button class="textButton" id="btn-punct"><i class="fas fa-at"></i> punctuation</button>
+      <button class="textButton" id="btn-nums"><i class="fas fa-hashtag"></i> numbers</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="config-group" id="modeGroup">
+      <button class="textButton active" data-mode="time"><i class="fas fa-clock"></i> time</button>
+      <button class="textButton" data-mode="words"><i class="fas fa-font"></i> words</button>
+      <button class="textButton" data-mode="quote"><i class="fas fa-quote-left"></i> quote</button>
+      <button class="textButton" data-mode="zen"><i class="fas fa-mountain"></i> zen</button>
+      <button class="textButton" data-mode="custom"><i class="fas fa-wrench"></i> custom</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="config-group" id="timeGroup">
+      <button class="textButton" data-time="15">15</button>
+      <button class="textButton" data-time="30">30</button>
+      <button class="textButton active" data-time="60">60</button>
+      <button class="textButton" data-time="120">120</button>
+    </div>
+  </div>
+  <div id="typingTest">
+    <div id="liveTimer" class="hide">60</div>
+    <div id="wordsWrapper">
+      <textarea id="wordsInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="outOfFocusWarning"><i class="fas fa-mouse-pointer"></i> Click here or press any key to focus</div>
+      <div id="caret" class="blink"></div>
+      <div id="words"></div>
+    </div>
+    <button id="restartTestButton"><i class="fas fa-redo-alt"></i></button>
+  </div>
+  <div id="result">
+    <div class="result-stats">
+      <div class="stat-item"><label>wpm</label><div class="stat-val" id="resultWpm">0</div></div>
+      <div class="stat-item"><label>acc</label><div class="stat-val" id="resultAcc">0%</div></div>
+    </div>
+    <div class="result-more-stats">
+      <div class="stat-item"><label>test type</label><div class="stat-val" id="resultType" style="font-size:1rem;color:var(--sub-color);line-height:1.6">time 60<br>english</div></div>
+      <div class="stat-item"><label>raw</label><div class="stat-val" id="resultRaw">0</div></div>
+      <div class="stat-item"><label>characters</label><div class="stat-val" id="resultChars" style="font-size:1.4rem">0/0/0/0</div></div>
+      <div class="stat-item"><label>consistency</label><div class="stat-val" id="resultConsistency">0%</div></div>
+      <div class="stat-item"><label>time</label><div class="stat-val" id="resultTime">0s</div></div>
+    </div>
+    <div class="result-bottom">
+      <button class="result-btn" id="nextTestBtn"><i class="fas fa-chevron-right"></i></button>
+      <button class="result-btn" id="restartSameBtn"><i class="fas fa-redo-alt"></i></button>
+    </div>
+    <div class="login-tip">Sign in to save your result</div>
+  </div>
+</div>
+<footer>
+  <div class="footer-hint">
+    <kbd>tab</kbd> + <kbd>enter</kbd> - restart test<br>
+    <kbd>esc</kbd> or <kbd>ctrl</kbd> + <kbd>shift</kbd> + <kbd>p</kbd> - command line
+  </div>
+  <div class="footer-links">
+    <div class="footer-links-left">
+      <a class="footer-link" href="#"><i class="fas fa-envelope"></i> contact</a>
+      <a class="footer-link" href="#"><i class="fas fa-question-circle"></i> support</a>
+      <a class="footer-link" href="#"><i class="fab fa-github"></i> github</a>
+      <a class="footer-link" href="#"><i class="fab fa-discord"></i> discord</a>
+      <a class="footer-link" href="#"><i class="fab fa-twitter"></i> twitter</a>
+      <a class="footer-link" href="#"><i class="fas fa-file-alt"></i> terms</a>
+      <a class="footer-link" href="#"><i class="fas fa-shield-alt"></i> security</a>
+      <a class="footer-link" href="#"><i class="fas fa-lock"></i> privacy</a>
+    </div>
+    <div class="footer-links-right">
+      <a class="footer-link" href="#"><i class="fas fa-paint-brush"></i> rainbow trail</a>
+      <span class="footer-link"><i class="fas fa-code-branch"></i> v26.11.0</span>
+    </div>
+  </div>
+</footer>
+<script>
+const W=["the","be","to","of","and","a","in","that","have","it","for","not","on","with","he","as","you","do","at","this","but","his","by","from","they","we","say","her","she","or","an","will","my","one","all","would","there","their","what","so","up","out","if","about","who","get","which","go","me","when","make","can","like","time","no","just","him","know","take","people","into","year","your","good","some","could","them","see","other","than","then","now","look","only","come","its","over","think","also","back","after","use","two","how","our","work","first","well","way","even","new","want","because","any","these","give","day","most","us","great","need","large","often","hand","high","place","hold","turn","set","does","why","ask","men","change","went","light","kind","off","house","picture","try","again","animal","point","mother","world","near","build","self","earth","father","head","stand","own","page","should","country","found","answer","school","grow","study","still","learn","plant","cover","food","sun","four","state","keep","eye","never","last","let","thought","city","tree","cross","farm","hard","start","might","story","saw","far","sea","draw","left","late","run","while","press","close","night","real","life","few","north","open","seem","together","next","white","children","begin","got","walk","example","ease","paper","group","always","music","those","both","mark","book","letter","until","mile","river","car","feet","care","second","enough","plain","girl","young","ready","above","ever","red","list","though","feel","talk","bird","soon","body","dog","family","leave","song","door","product","black","short","class","wind","question","happen","complete","ship","area","half","rock","order","fire","south","problem","piece","told","knew","pass","since","top","whole","king","space","heard","best","hour","better","true","during","hundred","five","remember","step","early","west","ground","reach","fast","verb","sing","listen","six","table","travel","less","morning","ten","simple","several","toward","war","lay","against","pattern","slow","center","love","person","money","serve","appear","road","map","rain","rule","pull","cold","notice","voice","unit","power","town","fine","drive","correct"];
+let cw=[],tw=[],ci=0,li=0,ts=false,tf=false,ti=null,tl=60,tt=60,cc=0,ic=0,total=0,am='time',at=60,pu=false,nu=false;
+const we=document.getElementById('words'),wi=document.getElementById('wordsInput'),ce=document.getElementById('caret'),lt=document.getElementById('liveTimer'),te=document.getElementById('typingTest'),re=document.getElementById('result'),tb=document.getElementById('timerBar');
+function sh(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=0|Math.random()*(i+1);[r[i],r[j]]=[r[j],r[i]];}return r;}
+function gw(){let p=sh(W);return Array.from({length:80},(_,i)=>{let w=p[i%p.length];if(nu&&Math.random()<0.15)w=''+(0|Math.random()*1000);if(pu&&Math.random()<0.12)w+='.,!?;'[0|Math.random()*5];return w;});}
+function rw(){we.innerHTML='';cw.forEach((word,i)=>{const d=document.createElement('div');d.className='word'+(i===ci?' active':'');d.dataset.i=i;[...word].forEach(c=>{const l=document.createElement('letter');l.textContent=c;d.appendChild(l);});we.appendChild(d);});we.scrollTop=0;uc();}
+function uc(){const w=we.querySelector('.word.active');if(!w)return;const ls=w.querySelectorAll('letter');const wr=we.getBoundingClientRect();if(li===0){const r=w.getBoundingClientRect();ce.style.left=(r.left-wr.left)+'px';ce.style.top=(r.top-wr.top)+'px';ce.style.height=Math.max(r.height,32)+'px';}else{const ref=ls[Math.min(li,ls.length)-1];if(!ref)return;const r=ref.getBoundingClientRect();ce.style.left=(r.right-wr.left)+'px';ce.style.top=(r.top-wr.top)+'px';ce.style.height=Math.max(r.height,32)+'px';}}
+function st(){if(ti)return;tb.style.display='block';tb.style.transition='none';tb.style.width='100%';void tb.offsetWidth;tb.style.transition='width '+tl+'s linear';tb.style.width='0%';ti=setInterval(()=>{tl--;lt.textContent=tl;lt.classList.remove('hide');if(tl<=0)ft();},1000);}
+function ft(){clearInterval(ti);ti=null;tf=true;wi.disabled=true;const el=Math.max(tt-tl,1);const wpm=0|((cc/5)/(el/60));const acc=total>0?(0|(cc/total*100)):100;const raw=0|((total/5)/(el/60));document.getElementById('resultWpm').textContent=wpm;document.getElementById('resultAcc').textContent=acc+'%';document.getElementById('resultRaw').textContent=raw;document.getElementById('resultTime').textContent=el+'s';document.getElementById('resultConsistency').textContent=(55+(0|Math.random()*40))+'%';document.getElementById('resultChars').textContent=cc+'/'+ic+'/0/0';document.getElementById('resultType').innerHTML=am+' '+(am==='time'?at:'')+'<br>english';te.style.display='none';document.getElementById('testConfig').style.visibility='hidden';re.classList.add('visible');tb.style.display='none';}
+function init(){clearInterval(ti);ti=null;ts=false;tf=false;ci=0;li=0;cc=0;ic=0;total=0;tl=at;tt=at;tw=[];cw=gw();te.style.display='';document.getElementById('testConfig').style.visibility='';re.classList.remove('visible');tb.style.display='none';tb.style.width='100%';lt.textContent=at;lt.classList.add('hide');wi.disabled=false;wi.value='';rw();wi.focus();ce.classList.add('blink');}
+wi.addEventListener('input',()=>{if(tf)return;if(!ts){ts=true;ce.classList.remove('blink');if(am==='time')st();}const v=wi.value;const w=we.querySelector('.word.active');if(!w)return;const ls=w.querySelectorAll('letter');if(v.endsWith(' ')){const typed=v.trim();const exp=cw[ci];tw.push(typed);for(let i=0;i<Math.max(typed.length,exp.length);i++){if(typed[i]===exp[i])cc++;else if(typed[i]!==undefined)ic++;}cc++;total+=typed.length+1;w.classList.remove('active');ci++;li=0;wi.value='';const nx=we.querySelector('[data-i="'+ci+'"]');if(nx){nx.classList.add('active');const wr=we.getBoundingClientRect(),tr=nx.getBoundingClientRect();if(tr.bottom>wr.bottom-4)we.scrollTop+=tr.bottom-wr.bottom+40;}uc();return;}li=v.length;w.querySelectorAll('letter.extra').forEach(l=>l.remove());ls.forEach((l,i)=>{l.classList.remove('correct','incorrect');if(i<v.length)l.classList.add(v[i]===l.textContent?'correct':'incorrect');});if(v.length>ls.length)[...v.slice(ls.length)].forEach(c=>{const el=document.createElement('letter');el.textContent=c;el.className='incorrect extra';w.appendChild(el);});uc();});
+wi.addEventListener('keydown',e=>{if(e.key==='Tab')e.preventDefault();if(e.key==='Backspace'&&wi.value===''&&ci>0){we.querySelector('.word.active')?.classList.remove('active');ci--;const p=we.querySelector('[data-i="'+ci+'"]');if(p){p.classList.add('active');wi.value=tw[ci]||'';tw.pop();}li=wi.value.length;uc();}});
+document.addEventListener('keydown',e=>{if(e.key==='Tab')e.preventDefault();if(document.activeElement!==wi&&!tf)wi.focus();});
+let th=false;
+document.addEventListener('keydown',e=>{if(e.key==='Tab')th=true;if(e.key==='Enter'&&th)init();if(e.key==='Escape')init();});
+document.addEventListener('keyup',e=>{if(e.key==='Tab')th=false;});
+we.addEventListener('click',()=>wi.focus());
+wi.addEventListener('focus',()=>te.classList.remove('unfocused'));
+wi.addEventListener('blur',()=>{if(!tf)te.classList.add('unfocused');});
+document.querySelectorAll('#modeGroup .textButton').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('#modeGroup .textButton').forEach(x=>x.classList.remove('active'));b.classList.add('active');am=b.dataset.mode;init();});});
+document.querySelectorAll('#timeGroup .textButton').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('#timeGroup .textButton').forEach(x=>x.classList.remove('active'));b.classList.add('active');at=parseInt(b.dataset.time);init();});});
+document.getElementById('btn-punct').addEventListener('click',function(){pu=!pu;this.classList.toggle('active',pu);init();});
+document.getElementById('btn-nums').addEventListener('click',function(){nu=!nu;this.classList.toggle('active',nu);init();});
+['restartTestButton','nextTestBtn','restartSameBtn'].forEach(id=>document.getElementById(id).addEventListener('click',init));
+init();
+</script>
+</body>
+        </html>
